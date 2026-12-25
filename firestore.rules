@@ -1,0 +1,232 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHat(hat) {
+      return hat in ['NONE', 'CROWN', 'CHEF', 'WIZARD', 'PARTY'];
+    }
+
+    function isValidAccessory(acc) {
+      return acc in ['NONE', 'STAR_SHADES', 'HEART_GLASSES', 'BOWTIE'];
+    }
+
+    function isValidFrame(frame) {
+      return frame in ['CLASSIC', 'GOLD', 'RAINBOW', 'FROST'];
+    }
+
+    function isValidAura(aura) {
+      return aura in ['PINK', 'MINT', 'GOLD', 'COSMIC'];
+    }
+
+    function isValidUserProgress(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 20 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 1000 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 3010 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             (!('totalCoinsEarned' in data) || (data.totalCoinsEarned is int && data.totalCoinsEarned >= 0 && data.totalCoinsEarned <= 100000000)) &&
+             (!('hammers' in data) || (data.hammers is int && data.hammers >= 0 && data.hammers <= 9999)) &&
+             (!('bombs' in data) || (data.bombs is int && data.bombs >= 0 && data.bombs <= 9999)) &&
+             (!('extraMovesBoosters' in data) || (data.extraMovesBoosters is int && data.extraMovesBoosters >= 0 && data.extraMovesBoosters <= 9999)) &&
+             (!('shuffles' in data) || (data.shuffles is int && data.shuffles >= 0 && data.shuffles <= 9999)) &&
+             (!('winStreak' in data) || (data.winStreak is int && data.winStreak >= 0 && data.winStreak <= 10000)) &&
+             (!('bestWinStreak' in data) || (data.bestWinStreak is int && data.bestWinStreak >= 0 && data.bestWinStreak <= 10000)) &&
+             (!('totalPops' in data) || (data.totalPops is int && data.totalPops >= 0 && data.totalPops <= 100000000)) &&
+             (!('maxCombo' in data) || (data.maxCombo is int && data.maxCombo >= 0 && data.maxCombo <= 1000)) &&
+             (!('avatarHat' in data) || isValidHat(data.avatarHat)) &&
+             (!('avatarAccessory' in data) || isValidAccessory(data.avatarAccessory)) &&
+             (!('avatarFrame' in data) || isValidFrame(data.avatarFrame)) &&
+             (!('avatarAura' in data) || isValidAura(data.avatarAura)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeaderboardScore(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 20 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 3010 &&
+             data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 1000 &&
+             (!('avatarHat' in data) || isValidHat(data.avatarHat)) &&
+             (!('avatarFrame' in data) || isValidFrame(data.avatarFrame)) &&
+             (!('avatarAura' in data) || isValidAura(data.avatarAura)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- 1. Private User Cloud Save (/users/{userId}) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'coins', 'highestUnlockedLevel', 'totalStars', 'bestScore', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'coins', 'totalCoinsEarned',
+                         'highestUnlockedLevel', 'totalStars', 'bestScore',
+                         'hammers', 'bombs', 'extraMovesBoosters', 'shuffles',
+                         'winStreak', 'bestWinStreak', 'totalPops', 'maxCombo',
+                         'avatarHat', 'avatarAccessory', 'avatarFrame', 'avatarAura',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProgress(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'coins', 'totalCoinsEarned',
+                         'highestUnlockedLevel', 'totalStars', 'bestScore',
+                         'hammers', 'bombs', 'extraMovesBoosters', 'shuffles',
+                         'winStreak', 'bestWinStreak', 'totalPops', 'maxCombo',
+                         'avatarHat', 'avatarAccessory', 'avatarFrame', 'avatarAura',
+                         'updatedAt'
+                       ]) &&
+                       isValidUserProgress(incoming());
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // --- 2. Global Public Non-PII Leaderboard (/leaderboard/{userId}) ---
+    match /leaderboard/{userId} {
+      // Contains zero PII (only displayName, score, stars, highestLevel, avatar cosmetics)
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && request.query.limit <= 50;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'bestScore', 'totalStars', 'highestLevel', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'bestScore', 'totalStars', 'highestLevel',
+                         'avatarHat', 'avatarFrame', 'avatarAura', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardScore(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'bestScore', 'totalStars', 'highestLevel',
+                         'avatarHat', 'avatarFrame', 'avatarAura', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardScore(incoming());
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // --- 3. Time Attack 60s Global Non-PII Leaderboard (/timeAttack/{userId}) ---
+    function isValidTimeAttackScore(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 20 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             (!('avatarHat' in data) || isValidHat(data.avatarHat)) &&
+             (!('avatarFrame' in data) || isValidFrame(data.avatarFrame)) &&
+             (!('avatarAura' in data) || isValidAura(data.avatarAura)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /timeAttack/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && request.query.limit <= 50;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'bestScore', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'bestScore',
+                         'avatarHat', 'avatarFrame', 'avatarAura', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimeAttackScore(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'bestScore',
+                         'avatarHat', 'avatarFrame', 'avatarAura', 'updatedAt'
+                       ]) &&
+                       isValidTimeAttackScore(incoming());
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // --- 4. Weekly Global Non-PII Leaderboard (/weekly/{weekKey}/entries/{userId}) ---
+    function isValidWeekKey(weekKey) {
+      return weekKey is string && weekKey.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    function isValidWeeklyScore(data, weekKey) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.weekKey is string && data.weekKey == weekKey &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 20 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             (!('avatarHat' in data) || isValidHat(data.avatarHat)) &&
+             (!('avatarFrame' in data) || isValidFrame(data.avatarFrame)) &&
+             (!('avatarAura' in data) || isValidAura(data.avatarAura)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /weekly/{weekKey}/entries/{userId} {
+      allow get: if isSignedIn() && isValidWeekKey(weekKey) && isValidId(userId);
+      allow list: if isSignedIn() && isValidWeekKey(weekKey) && request.query.limit <= 50;
+
+      allow create: if isOwner(userId) &&
+                       isValidWeekKey(weekKey) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'weekKey', 'displayName', 'bestScore', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'weekKey', 'displayName', 'bestScore',
+                         'avatarHat', 'avatarFrame', 'avatarAura', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWeeklyScore(incoming(), weekKey);
+
+      allow update: if isOwner(userId) &&
+                       isValidWeekKey(weekKey) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().weekKey == existing().weekKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'bestScore',
+                         'avatarHat', 'avatarFrame', 'avatarAura', 'updatedAt'
+                       ]) &&
+                       isValidWeeklyScore(incoming(), weekKey);
+
+      allow delete: if isOwner(userId) && isValidWeekKey(weekKey) && isValidId(userId);
+    }
+  }
+}

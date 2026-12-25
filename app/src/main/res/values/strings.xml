@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Candy Boom</string>
+    <string name="notification_channel_name">Candy Boom Alerts</string>
+    <string name="notification_channel_desc">Daily bonuses, seasonal events, and energy reminders</string>
+    <string name="notification_welcome_title">Candy Boom!</string>
+    <string name="notification_welcome_body">Bonus harian dan event Festival Gula Musim Dingin siap dimainkan!</string>
+</resources>

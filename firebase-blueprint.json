@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private cloud save state for a Candy Boom player across 1000 levels, coins, boosters, avatar customization, and streaks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this cloud save."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player chosen display name (max 20 chars)."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Current in-game coin balance."
+        },
+        "totalCoinsEarned": {
+          "type": "integer",
+          "description": "Lifetime coins earned."
+        },
+        "highestUnlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level number (1..1000)."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Total stars collected across levels."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest single-level score recorded."
+        },
+        "hammers": {
+          "type": "integer",
+          "description": "Candy Hammer booster count."
+        },
+        "bombs": {
+          "type": "integer",
+          "description": "Boom Blaster booster count."
+        },
+        "extraMovesBoosters": {
+          "type": "integer",
+          "description": "+5 Extra Moves booster count."
+        },
+        "shuffles": {
+          "type": "integer",
+          "description": "Rainbow Shuffle booster count."
+        },
+        "winStreak": {
+          "type": "integer",
+          "description": "Current consecutive win streak."
+        },
+        "bestWinStreak": {
+          "type": "integer",
+          "description": "Best recorded win streak."
+        },
+        "totalPops": {
+          "type": "integer",
+          "description": "Lifetime candies popped."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Highest combo chain reached."
+        },
+        "avatarHat": {
+          "type": "string",
+          "description": "Equipped hat enum name."
+        },
+        "avatarAccessory": {
+          "type": "string",
+          "description": "Equipped accessory enum name."
+        },
+        "avatarFrame": {
+          "type": "string",
+          "description": "Equipped frame enum name."
+        },
+        "avatarAura": {
+          "type": "string",
+          "description": "Equipped aura enum name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when cloud save was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when cloud save was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "coins",
+        "highestUnlockedLevel",
+        "totalStars",
+        "bestScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardScore": {
+      "title": "LeaderboardScore",
+      "description": "Public non-PII global leaderboard entry allowing signed-in Candy Boom players to compete worldwide.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this entry."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public player display name (no email or PII)."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Player best score across all levels."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Player total stars collected (0..3000)."
+        },
+        "highestLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level (1..1000)."
+        },
+        "avatarHat": {
+          "type": "string",
+          "description": "Equipped mascot hat enum name."
+        },
+        "avatarFrame": {
+          "type": "string",
+          "description": "Equipped mascot frame enum name."
+        },
+        "avatarAura": {
+          "type": "string",
+          "description": "Equipped mascot aura enum name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "bestScore",
+        "totalStars",
+        "highestLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProgress"
+      },
+      "description": "Per-user private cloud save document scoped strictly to request.auth.uid == userId."
+    },
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardScore"
+      },
+      "description": "Global non-PII leaderboard collection readable by signed-in players; writable only by document owner."
+    }
+  }
+}

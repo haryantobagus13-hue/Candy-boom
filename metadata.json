@@ -1,0 +1,6 @@
+{
+  "name": "Candy Boom",
+  "description": "3D match-3 candy puzzle game with levels, boosters, shop, character customization, achievements, seasonal events, dark mode, multi-language support, offline play, and global cloud leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
