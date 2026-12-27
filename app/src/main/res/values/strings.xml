@@ -4,4 +4,8 @@
     <string name="notification_channel_desc">Daily bonuses, seasonal events, and energy reminders</string>
     <string name="notification_welcome_title">Candy Boom!</string>
     <string name="notification_welcome_body">Bonus harian dan event Festival Gula Musim Dingin siap dimainkan!</string>
+
+    <!-- Build-time fallback only. Replace with the OAuth web client ID generated
+         from the real Firebase google-services.json before enabling Google Sign-In. -->
+    <string name="default_web_client_id" translatable="false"></string>
 </resources>
