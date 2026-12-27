@@ -1,12 +1,13 @@
 package com.example.firebase
 
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.json.JSONObject
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -31,7 +32,21 @@ class FirestoreErrorHandlerTest {
 
         val json = JSONObject(result)
         assertTrue(json.getString("error").contains("IllegalStateException"))
-        assertTrue(json.getString("operationType") == "get")
-        assertTrue(json.getString("pathType") == "users")
+        assertEquals("get", json.getString("operationType"))
+        assertEquals("users", json.getString("pathType"))
+    }
+
+    @Test
+    fun missingPathUsesSafeFallback() {
+        val result = handleFirestoreError(
+            exception = IllegalArgumentException("private diagnostic text"),
+            operationType = OperationType.WRITE,
+            path = null,
+        )
+
+        assertFalse(result.contains("private diagnostic text"))
+        val json = JSONObject(result)
+        assertEquals("unknown", json.getString("pathType"))
+        assertEquals("write", json.getString("operationType"))
     }
 }
