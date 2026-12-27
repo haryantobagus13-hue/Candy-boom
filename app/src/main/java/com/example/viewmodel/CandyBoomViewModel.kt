@@ -319,6 +319,13 @@ class CandyBoomViewModel @JvmOverloads constructor(
             val authName = _authUser.value?.displayName
             if (mergeFirst) {
                 val fetchResult = cloudRepo.fetchCloudProgress()
+                if (fetchResult.isFailure) {
+                    // Never upload local progress when the cloud read failed: doing so could
+                    // overwrite a newer cloud save with stale offline data.
+                    _syncState.value = SyncBadgeState.ERROR
+                    if (showToast) _toastMessage.tryEmit(strings.syncFailed)
+                    return@launch
+                }
                 if (fetchResult.isSuccess) {
                     val cloud = fetchResult.getOrNull()
                     val current = _playerData.value
