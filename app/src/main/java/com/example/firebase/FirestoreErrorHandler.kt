@@ -20,19 +20,29 @@ fun handleFirestoreError(
     path: String?,
 ): String {
     val causes = generateSequence(exception) { it.cause }
-    val rootError = causes.firstOrNull { it is FirebaseFirestoreException }
+    val firestoreError = causes.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+    val rootError = firestoreError
         ?: causes.firstOrNull { it !is CancellationException }
         ?: exception
 
-    // Keep diagnostics useful without writing account identifiers, email addresses,
-    // provider metadata, or user document paths to logcat.
-    val errorInfoJson = JSONObject().apply {
-        put("error", rootError.message ?: rootError.toString())
-        put("operationType", operationType.value)
-        put("pathType", path?.substringBefore("/")?.ifBlank { "unknown" } ?: "unknown")
+    // Never log raw exception messages: SDK messages can contain document paths,
+    // account identifiers, email addresses, or backend response details.
+    val safeError = if (firestoreError != null) {
+        "FirebaseFirestoreException:" + firestoreError.code.name
+    } else {
+        rootError::class.java.simpleName.ifBlank { "UnknownError" }
     }
+    val safePathType = path
+        ?.substringBefore('/')
+        ?.takeIf { it.matches(Regex("^[A-Za-z0-9_-]{1,64}$")) }
+        ?: "unknown"
 
-    val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
+    val jsonString = JSONObject().apply {
+        put("error", safeError)
+        put("operationType", operationType.value)
+        put("pathType", safePathType)
+    }.toString()
+
+    Log.e("FirestoreError", "Firestore operation failed: $jsonString")
     return jsonString
 }
